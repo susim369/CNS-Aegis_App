@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sonawanesusim@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return existing().ownerId == request.auth.uid;
+    }
+
+    // Entity validation blueprints (synchronized verbatim with firebase-blueprint.json)
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'phone', 'contactFor', 'category', 'availability', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'phone', 'contactFor', 'category', 'availability', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 && data.phone.matches('^[0-9+\\-\\s()]{5,30}$')
+        && data.contactFor is string && data.contactFor.size() >= 1 && data.contactFor.size() <= 300
+        && data.category is string && data.category in ['Engineer', 'Vendor', 'Consultant', 'Support']
+        && data.availability is string && data.availability.size() <= 120
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll(['assignmentDate', 'title', 'assigneeName', 'clientName', 'priority', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['assignmentDate', 'title', 'assigneeName', 'clientName', 'priority', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.assignmentDate is string && data.assignmentDate.size() == 10 && data.assignmentDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.assigneeName is string && data.assigneeName.size() >= 1 && data.assigneeName.size() <= 120
+        && data.clientName is string && data.clientName.size() <= 140
+        && data.priority is string && data.priority in ['Low', 'Medium', 'High', 'Urgent']
+        && data.status is string && data.status in ['Pending', 'In Progress', 'Completed', 'Blocked']
+        && data.notes is string && data.notes.size() <= 1000
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKnowledgeArticle(data) {
+      return data.keys().hasAll(['title', 'category', 'audience', 'summary', 'content', 'updatedBy', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'audience', 'summary', 'content', 'updatedBy', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category is string && data.category in ['Hardware & Printers', 'Network & Security', 'Power & Cooling', 'Client Onboarding', 'Ticket Escalation', 'General SOP']
+        && data.audience is string && data.audience.size() >= 1 && data.audience.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 120
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['docketNumber', 'generatedDate', 'clientName', 'issueDescription', 'primaryContact', 'primaryEngineer', 'priority', 'status', 'rca', 'closedDate', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['docketNumber', 'generatedDate', 'clientName', 'issueDescription', 'primaryContact', 'primaryEngineer', 'priority', 'status', 'rca', 'closedDate', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.docketNumber is string && data.docketNumber.size() >= 2 && data.docketNumber.size() <= 40 && data.docketNumber.matches('^[A-Za-z0-9\\-/]+$')
+        && data.generatedDate is string && data.generatedDate.size() == 10 && data.generatedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 140
+        && data.issueDescription is string && data.issueDescription.size() >= 1 && data.issueDescription.size() <= 2000
+        && data.primaryContact is string && data.primaryContact.size() >= 1 && data.primaryContact.size() <= 140
+        && data.primaryEngineer is string && data.primaryEngineer.size() >= 1 && data.primaryEngineer.size() <= 120
+        && data.priority is string && data.priority in ['Low', 'Medium', 'High', 'Critical']
+        && data.status is string && data.status in ['Open', 'In Progress', 'Resolved', 'Closed']
+        && data.rca is string && data.rca.size() <= 2000
+        && data.closedDate is string && data.closedDate.size() <= 10 && data.closedDate.matches('^(|\\d{4}-\\d{2}-\\d{2})$')
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerAccount(data) {
+      return data.keys().hasAll(['accountNumber', 'customerName', 'contactPerson', 'phone', 'email', 'stage', 'planType', 'planName', 'joiningDate', 'endDate', 'notes', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['accountNumber', 'customerName', 'contactPerson', 'phone', 'email', 'stage', 'planType', 'planName', 'joiningDate', 'endDate', 'notes', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.accountNumber is string && data.accountNumber.size() >= 2 && data.accountNumber.size() <= 40 && data.accountNumber.matches('^[A-Za-z0-9\\-/]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 140
+        && data.contactPerson is string && data.contactPerson.size() >= 1 && data.contactPerson.size() <= 120
+        && data.phone is string && data.phone.size() <= 30 && data.phone.matches('^(|[0-9+\\-\\s()]{5,30})$')
+        && data.email is string && data.email.size() <= 120
+        && data.stage is string && data.stage in ['Approached', 'Proposal Sent', 'Active', 'Expiring Soon', 'Churned']
+        && data.planType is string && data.planType in ['None', 'Free', 'Paid']
+        && data.planName is string && data.planName.size() <= 100
+        && data.joiningDate is string && data.joiningDate.size() <= 10 && data.joiningDate.matches('^(|\\d{4}-\\d{2}-\\d{2})$')
+        && data.endDate is string && data.endDate.size() <= 10 && data.endDate.matches('^(|\\d{4}-\\d{2}-\\d{2})$')
+        && data.notes is string && data.notes.size() <= 1000
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Contact Detail Sheet (PII-isolated to owner or verified admin)
+    match /contacts/{contactId} {
+      allow get: if isVerifiedUser() && isValidId(contactId) && (isOwnerResource() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerResource() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'contactFor', 'category', 'availability', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(contactId) && (isOwnerResource() || isAdmin());
+    }
+
+    // 2. Daily Assignment Sheet
+    match /assignments/{assignmentId} {
+      allow get: if isVerifiedUser() && isValidId(assignmentId) && (isOwnerResource() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerResource() && existing().status != 'Completed' && incoming().diff(existing()).affectedKeys().hasOnly(['assignmentDate', 'title', 'assigneeName', 'clientName', 'priority', 'status', 'notes', 'updatedAt'])) ||
+          (isOwnerResource() && existing().status == 'Completed' && incoming().status == 'In Progress' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(assignmentId) && (isOwnerResource() || isAdmin());
+    }
+
+    // 3. Process Knowledge Sheet
+    match /knowledgeArticles/{articleId} {
+      allow get: if isVerifiedUser() && isValidId(articleId) && (isOwnerResource() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidKnowledgeArticle(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidKnowledgeArticle(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerResource() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'audience', 'summary', 'content', 'updatedBy', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(articleId) && (isOwnerResource() || isAdmin());
+    }
+
+    // 4. Ticket Detail Sheet (with terminal-state lock on Closed tickets)
+    match /tickets/{ticketId} {
+      allow get: if isVerifiedUser() && isValidId(ticketId) && (isOwnerResource() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerResource() && existing().status != 'Closed' && incoming().diff(existing()).affectedKeys().hasOnly(['docketNumber', 'generatedDate', 'clientName', 'issueDescription', 'primaryContact', 'primaryEngineer', 'priority', 'status', 'rca', 'closedDate', 'updatedAt'])) ||
+          (isOwnerResource() && existing().status == 'Closed' && incoming().status == 'In Progress' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedDate', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(ticketId) && (isOwnerResource() || isAdmin());
+    }
+
+    // 5. Customer Account Detail Sheet (CRM - PII isolated)
+    match /customerAccounts/{accountId} {
+      allow get: if isVerifiedUser() && isValidId(accountId) && (isOwnerResource() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidCustomerAccount(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidCustomerAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerResource() && incoming().diff(existing()).affectedKeys().hasOnly(['accountNumber', 'customerName', 'contactPerson', 'phone', 'email', 'stage', 'planType', 'planName', 'joiningDate', 'endDate', 'notes', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(accountId) && (isOwnerResource() || isAdmin());
+    }
+  }
+}

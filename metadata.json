@@ -1,0 +1,6 @@
+{
+  "name": "CNS Edges AEGIS",
+  "description": "Operations and administrative SaaS platform for CNS Edges AEGIS covering IT tickets, customer CRM accounts, daily team assignments, process knowledge, and engineer/vendor contacts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

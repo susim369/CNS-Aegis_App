@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "Contact": {
+      "title": "Contact",
+      "description": "Engineer, vendor, or consultant directory record from the Contact Detail Sheet.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name or company contact title."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30,
+          "pattern": "^[0-9+\\-\\s()]{5,30}$",
+          "description": "Primary phone number."
+        },
+        "contactFor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Scope of work, specialty, or escalation purpose."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Engineer", "Vendor", "Consultant", "Support"],
+          "description": "Role classification."
+        },
+        "availability": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Working hours or weekend availability notes."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated creator UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": ["name", "phone", "contactFor", "category", "availability", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "DailyAssignment",
+      "description": "Daily operational assignment tracked for team members.",
+      "type": "object",
+      "properties": {
+        "assignmentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Assigned date in YYYY-MM-DD format."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Task summary or deliverable."
+        },
+        "assigneeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Team member or engineer assigned."
+        },
+        "clientName": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Client or site associated with the task."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Urgent"],
+          "description": "Task urgency level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Progress", "Completed", "Blocked"],
+          "description": "Current execution state."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Execution notes or handoff instructions."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated creator UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["assignmentDate", "title", "assigneeName", "clientName", "priority", "status", "notes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "KnowledgeArticle": {
+      "title": "ProcessKnowledge",
+      "description": "Process knowledge, SOP, and team training reference document.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Document or SOP title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Hardware & Printers", "Network & Security", "Power & Cooling", "Client Onboarding", "Ticket Escalation", "General SOP"],
+          "description": "Operational discipline."
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Target team role."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Concise overview of the procedure."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Detailed process instructions and troubleshooting steps."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Author or last reviewer name."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "audience", "summary", "content", "updatedBy", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Ticket": {
+      "title": "TicketDetail",
+      "description": "IT service ticket with docket number, engineer assignment, and Root Cause Analysis (RCA).",
+      "type": "object",
+      "properties": {
+        "docketNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9\\-/]+$",
+          "description": "Unique ticket docket number."
+        },
+        "generatedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date ticket was generated (YYYY-MM-DD)."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Client organization or hospital/office name."
+        },
+        "issueDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Detailed report of the IT issue."
+        },
+        "primaryContact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Client-side primary contact name and/or phone."
+        },
+        "primaryEngineer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Primary engineer assigned to resolve the ticket."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Severity level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Progress", "Resolved", "Closed"],
+          "description": "Ticket lifecycle state."
+        },
+        "rca": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Root Cause Analysis recorded on resolution or closure."
+        },
+        "closedDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$",
+          "description": "Date closed in YYYY-MM-DD format, or empty string if open."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["docketNumber", "generatedDate", "clientName", "issueDescription", "primaryContact", "primaryEngineer", "priority", "status", "rca", "closedDate", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CustomerAccount": {
+      "title": "CustomerAccountDetail",
+      "description": "CRM record tracking approached prospects, active subscriptions (Free/Paid), account numbers, and plan dates.",
+      "type": "object",
+      "properties": {
+        "accountNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9\\-/]+$",
+          "description": "Generated customer account identifier."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Customer company or institution name."
+        },
+        "contactPerson": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Primary decision maker or point of contact."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^(|[0-9+\\-\\s()]{5,30})$",
+          "description": "Customer phone number."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Customer email address."
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["Approached", "Proposal Sent", "Active", "Expiring Soon", "Churned"],
+          "description": "CRM lifecycle stage."
+        },
+        "planType": {
+          "type": "string",
+          "enum": ["None", "Free", "Paid"],
+          "description": "Subscription tier category."
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Specific plan package name."
+        },
+        "joiningDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$",
+          "description": "Subscription start date (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$",
+          "description": "Subscription end date (YYYY-MM-DD)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Account notes, SLA terms, or follow-up details."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["accountNumber", "customerName", "contactPerson", "phone", "email", "stage", "planType", "planName", "joiningDate", "endDate", "notes", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Engineer, vendor, and consultant contacts owned by the authenticated operator."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Daily team task assignments owned by the authenticated operator."
+    },
+    "/knowledgeArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/KnowledgeArticle" },
+      "description": "Process knowledge SOPs and training documents owned by the authenticated operator."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/Ticket" },
+      "description": "Client IT support tickets with docket numbers and RCA records."
+    },
+    "/customerAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/CustomerAccount" },
+      "description": "Customer CRM accounts, subscription plans, and renewal periods."
+    }
+  }
+}
